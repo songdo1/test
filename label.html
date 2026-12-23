@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<title>라벨 정보</title>
+<style>
+body{margin:0;background:#f2f4f6;color:#111;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif}
+main{max-width:520px;margin:0 auto;padding:20px 16px}
+h1{font-size:22px;margin:4px 0 14px}
+dl{margin:0;background:#fff;border:1px solid #d5dae0;border-radius:12px;padding:4px 16px}
+dl div{padding:12px 0;border-bottom:1px solid #e6e9ed}dl div:last-child{border:0}
+dt{font-size:14px;color:#56606b;margin-bottom:3px}
+dd{margin:0;font-size:20px;font-weight:600;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+button{width:100%;margin-top:16px;padding:15px;font:600 17px inherit;font-family:inherit;color:#fff;background:#17604a;border:0;border-radius:12px}
+#err{background:#fff;border:2px solid #b3261e;border-radius:12px;padding:18px;font-size:18px;line-height:1.5}
+[hidden]{display:none!important}
+</style></head><body><main>
+<div id="ok" hidden><h1>임상연구용</h1><dl id="list"></dl><button id="copy" type="button">전체 복사</button></div>
+<div id="err" hidden><b>라벨 정보를 읽지 못했습니다.</b><br>QR 코드를 다시 찍어 주세요. 계속 이 화면이 나오면 투여하지 말고 세포처리시설에 문의하세요.</div>
+</main><script>
+// 정보는 주소의 # 뒤에만 있으며 서버로 전송되지 않습니다. 이 페이지는 아무것도 저장하지 않습니다.
+var NAMES=["Subject ID","제조번호","배치번호","투여회차","제조일자","유효기간"];
+function sum(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return("0000000"+(h>>>0).toString(16)).slice(-8)}
+var text="";
+function show(){
+  var ok=document.getElementById("ok"),err=document.getElementById("err"),list=document.getElementById("list");
+  ok.hidden=err.hidden=true;list.textContent="";text="";
+  try{
+    var p=location.hash.slice(1).split("~");
+    if(p.length!==NAMES.length+2||p[0]!=="1")throw 0;
+    var v=p.slice(1,-1).map(decodeURIComponent);
+    if(sum(v.join("\n"))!==p[p.length-1]||v.some(function(x){return !x.trim()}))throw 0;
+    text="임상연구용\n"+v.map(function(x,i){
+      var d=document.createElement("div"),t=document.createElement("dt"),b=document.createElement("dd");
+      t.textContent=NAMES[i];b.textContent=x;d.append(t,b);list.append(d);return NAMES[i]+" : "+x}).join("\n");
+    ok.hidden=false;
+  }catch(e){list.textContent="";err.hidden=false}
+}
+document.getElementById("copy").onclick=async function(){
+  var b=this,done=false;
+  try{await navigator.clipboard.writeText(text);done=true}catch(e){
+    var a=document.createElement("textarea");a.value=text;a.readOnly=true;a.style.cssText="position:fixed;top:0;opacity:0";document.body.append(a);a.select();a.setSelectionRange(0,text.length);
+    try{done=document.execCommand("copy")}catch(e){}a.remove()}
+  b.textContent=done?"복사했습니다":"복사 실패: 글자를 길게 눌러 복사하세요";
+  setTimeout(function(){b.textContent="전체 복사"},2500)};
+addEventListener("hashchange",show);show();
+</script></body></html>
